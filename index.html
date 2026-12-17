@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>徒手力量训练跟练</title>
+
+<!-- SECTION: pwa-meta 离线安装所需元信息 -->
+<meta name="description" content="依据 B 站《居家徒手全身版力量训练》制作的离线跟练应用：阶段自筛、跟练计时、语音倒数、打卡记录。装到手机桌面后可无网络使用。">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="徒手力量">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* SECTION: base */
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#0d1117;--bg2:#141b24;--card:#18212c;--card2:#1e2937;
+  --line:#2a3644;--txt:#e8eef5;--txt2:#93a3b5;--txt3:#64768a;
+  --acc:#c8f542;--acc2:#8fd400;--warn:#ff9f43;--bad:#ff5d5d;
+  --r:14px;
+}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+body{min-height:100vh}
+#app{max-width:720px;margin:0 auto;padding:16px 14px 92px}
+h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:.2px}
+p{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input,select,textarea{font:inherit;color:var(--txt);background:var(--bg2);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;min-width:0;width:100%}
+input[type=number]{width:96px}
+textarea{resize:vertical;min-height:44px}
+::placeholder{color:var(--txt3)}
+.hidden{display:none!important}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.grow{flex:1 1 auto;min-width:0}
+.muted{color:var(--txt2);font-size:13px;line-height:1.6}
+.tiny{font-size:11.5px;color:var(--txt3);line-height:1.55}
+.sec{margin-top:22px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sec-h h2{font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card+.card{margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;
+  border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:14px;font-weight:600}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--acc);color:#12200a;border-color:var(--acc)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn.danger{color:var(--bad);border-color:#4a2b30}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;
+  background:var(--bg2);border:1px solid var(--line);font-size:12px;color:var(--txt2)}
+.chip.on{background:rgba(200,245,66,.14);border-color:rgba(200,245,66,.5);color:var(--acc)}
+.kpi{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;flex:1 1 0;min-width:0}
+.kpi b{display:block;font-size:22px;line-height:1.2;color:var(--acc)}
+.kpi span{font-size:11.5px;color:var(--txt2)}
+.kpis{display:flex;gap:8px}
+.badge{font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(200,245,66,.14);color:var(--acc);font-weight:700}
+.hint{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,159,67,.1);
+  border:1px solid rgba(255,159,67,.35);color:#ffcf9a;font-size:13px;line-height:1.6}
+.list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:12px}
+.item .nm{font-weight:600;font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:0 0 auto}
+.dot.g{background:var(--txt3)}
+
+/* SECTION: week strip */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.day{text-align:center;padding:8px 2px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)}
+.day i{display:block;font-style:normal;font-size:10.5px;color:var(--txt3)}
+.day b{display:block;font-size:11.5px;margin-top:4px;font-weight:600;color:var(--txt2)}
+.day.rest b{color:var(--txt3)}
+.day.today{border-color:var(--acc);background:rgba(200,245,66,.12)}
+.day.today b{color:var(--acc)}
+
+/* SECTION: program edit */
+.pstep{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:10px}
+.pstep .line1{display:flex;gap:8px;align-items:center}
+.pstep .line2{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.xbtn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);color:var(--txt3);
+  display:flex;align-items:center;justify-content:center;font-size:17px;flex:0 0 auto}
+.lbl{font-size:12px;color:var(--txt2)}
+.secblock{margin-top:14px}
+.secblock>.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.secblock>.hd h4{font-size:14px}
+
+/* SECTION: session overlay */
+.overlay{position:fixed;inset:0;background:rgba(8,11,15,.97);z-index:50;display:flex;flex-direction:column;
+  overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ov-inner{width:100%;max-width:600px;margin:0 auto;padding:18px 16px 30px;flex:1;display:flex;flex-direction:column}
+.ring{position:relative;width:min(64vw,250px);aspect-ratio:1;margin:14px auto 6px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(var(--acc) calc(var(--p,0)*1%),var(--bg2) 0)}
+.ring::after{content:"";position:absolute;inset:9%;border-radius:50%;background:#0f151d;border:1px solid var(--line)}
+.ring .in{position:relative;z-index:1;text-align:center}
+.ring .big{font-size:clamp(46px,17vw,72px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.ring .cap{font-size:12.5px;color:var(--txt2);margin-top:8px;letter-spacing:1px}
+.phase{font-size:12px;letter-spacing:3px;color:var(--acc);font-weight:700;text-align:center}
+.phase.rest{color:var(--warn)}
+.exname{font-size:clamp(21px,6vw,27px);font-weight:800;text-align:center;margin-top:8px;line-height:1.3}
+.extarget{text-align:center;font-size:14px;color:var(--txt2);margin-top:6px}
+.cue{margin-top:14px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+  font-size:13px;line-height:1.65;color:var(--txt2)}
+.ctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-top:auto;padding-top:20px}
+.ctl .btn{padding:0}
+.ctl .mid{min-height:56px;font-size:16px}
+.prog-top{height:4px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:12px}
+.prog-top>i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s linear}
+
+/* SECTION: quiz */
+.q{margin-top:16px}
+.q h4{font-size:15px;line-height:1.5}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opt{min-height:48px;padding:0 14px;text-align:left;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg2);font-size:14px;display:flex;align-items:center;gap:10px}
+.opt.on{border-color:var(--acc);background:rgba(200,245,66,.12);color:var(--acc);font-weight:600}
+.opt em{font-style:normal;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);flex:0 0 auto}
+.opt.on em{border-color:var(--acc);background:var(--acc);color:#12200a}
+.result{text-align:center;padding:8px 0}
+.result .big{font-size:clamp(26px,8vw,34px);font-weight:800;color:var(--acc);margin-top:6px}
+
+/* SECTION: tabbar */
+#tabbar{position:fixed;left:0;right:0;bottom:0;background:rgba(13,17,23,.96);border-top:1px solid var(--line);
+  backdrop-filter:blur(10px);z-index:40}
+#tabbar .wrap{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+#tabbar button{padding:9px 0 12px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-size:11.5px;color:var(--txt3);min-height:56px}
+#tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+#tabbar button.on{color:var(--acc)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.topbar h1{font-size:19px}
+.link{color:var(--txt2);font-size:12.5px;text-decoration:none;border-bottom:1px dashed var(--line)}
+
+/* SECTION: pwa 全屏安全区与安装引导 */
+@supports (padding:env(safe-area-inset-bottom)){
+  #app{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  #tabbar{padding-bottom:env(safe-area-inset-bottom)}
+  .topbar{padding-top:env(safe-area-inset-top)}
+  .ov-inner{padding-top:calc(18px + env(safe-area-inset-top))}
+  .ctl{padding-bottom:env(safe-area-inset-bottom)}
+}
+#install{margin:0 0 14px;padding:14px;border:1px solid var(--acc2);border-radius:var(--r);
+  background:linear-gradient(160deg,rgba(200,245,66,.12),rgba(200,245,66,.03))}
+#install h3{margin:0 0 4px;font-size:15px;color:var(--acc)}
+#install ol{margin:8px 0 0;padding-left:20px;font-size:13px;color:var(--txt2);line-height:1.75}
+#install ol b{color:var(--txt)}
+#install .row{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--acc2);
+  padding:3px 9px;border-radius:999px;border:1px solid rgba(143,212,0,.35);background:rgba(143,212,0,.08)}
+.badge.off{color:var(--txt3);border-color:var(--line);background:transparent}
+</style>
+</head>
+<body>
+
+<!-- SECTION: shell -->
+<main id="app">
+  <header class="topbar">
+    <div>
+      <h1>徒手力量训练跟练</h1>
+      <p class="tiny" id="src-line">依据 B 站《居家徒手全身版力量训练》制作</p>
+    </div>
+    <a class="link" id="video-link" href="https://www.bilibili.com/video/BV1xB316PEPw/" target="_blank" rel="noopener">原视频</a>
+  </header>
+
+  <!-- SECTION: install-card 装到桌面引导，由脚本决定是否显示 -->
+  <div id="install" class="hidden">
+    <h3 id="install-title">装到手机桌面，离线也能练</h3>
+    <p class="tiny" id="install-note">装好后像普通 App 一样从桌面打开，不需要网络，打卡记录保存在本机。</p>
+    <ol id="install-steps"></ol>
+    <div class="row">
+      <button class="btn sm" id="install-btn">一键安装</button>
+      <button class="btn sm ghost" id="install-copy">复制网址</button>
+      <button class="btn sm ghost" id="install-hide">暂不</button>
+    </div>
+  </div>
+
+  <section id="view-today" class="view"></section>
+  <section id="view-plans" class="view hidden"></section>
+  <section id="view-log" class="view hidden"></section>
+</main>
+
+<nav id="tabbar">
+  <div class="wrap">
+    <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>今日</button>
+    <button data-tab="plans"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>计划</button>
+    <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/><path d="M9 9h6"/></svg>记录</button>
+  </div>
+</nav>
+
+<!-- SECTION: session overlay -->
+<div id="session" class="overlay hidden">
+  <div class="ov-inner">
+    <div class="row spread">
+      <span class="chip" id="s-prog">—</span>
+      <div class="row" style="gap:8px">
+        <button class="btn sm ghost" id="s-voice">语音 开</button>
+        <button class="btn sm ghost" id="s-quit">结束</button>
+      </div>
+    </div>
+    <div class="prog-top"><i id="s-bar"></i></div>
+    <div class="phase" id="s-phase">准备</div>
+    <div class="ring" id="s-ring"><div class="in">
+      <div class="big" id="s-count">0</div>
+      <div class="cap" id="s-cap">第 1 / 1 步</div>
+    </div></div>
+    <div class="exname" id="s-name">—</div>
+    <div class="extarget" id="s-target">—</div>
+    <div class="cue" id="s-cue">—</div>
+    <div class="ctl">
+      <button class="btn" id="s-prev">上一个</button>
+      <button class="btn pri mid" id="s-toggle">暂停</button>
+      <button class="btn" id="s-next">跳过</button>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: finish overlay -->
+<div id="finish" class="overlay hidden">
+  <div class="ov-inner">
+    <div class="result">
+      <div class="phase">训练完成</div>
+      <div class="big" id="f-title">干得漂亮</div>
+      <p class="muted" id="f-sum" style="margin-top:10px">—</p>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <div class="lbl" style="font-weight:700;color:var(--txt);font-size:14px">记录本次最好成绩（可留空）</div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><span class="lbl">平板支撑最长（秒）</span><input type="number" id="f-plank" min="0" max="600" inputmode="numeric"></div>
+        <div class="grow"><span class="lbl">俯卧撑最多（个）</span><input type="number" id="f-push" min="0" max="200" inputmode="numeric"></div>
+      </div>
+      <p class="tiny" style="margin-top:8px">成绩用于判断你什么时候该按视频的进阶方法加难度。</p>
+    </div>
+    <div class="ctl" style="grid-template-columns:1fr 1.5fr">
+      <button class="btn" id="f-cancel">不打卡</button>
+      <button class="btn pri mid" id="f-save">完成打卡</button>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: quiz overlay -->
+<div id="quiz" class="overlay hidden">
+  <div class="ov-inner">
+    <div class="row spread">
+      <div class="phase">自筛阶段</div>
+      <button class="btn sm ghost" id="q-close">关闭</button>
+    </div>
+    <div class="exname" style="text-align:left;margin-top:4px">你现在适合哪一段跟练？</div>
+    <p class="muted" style="margin-top:6px">视频按力量基础分了两部分，零基础练一段时间会自然过渡到进阶。照实回答，30 秒搞定。</p>
+    <div id="q-body"></div>
+    <div class="ctl" style="grid-template-columns:1fr">
+      <button class="btn pri mid" id="q-done">看结果</button>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: toast -->
+<div id="toast" class="hidden" style="position:fixed;left:50%;bottom:88px;transform:translateX(-50%);
+  background:#0f151d;border:1px solid var(--acc);color:var(--acc);padding:10px 16px;border-radius:999px;
+  font-size:13px;z-index:70;box-shadow:0 8px 30px rgba(0,0,0,.5)"></div>
+
+<script>
+"use strict";
+/* SECTION: data — 视频结构与动作清单 */
+var VIDEO = {
+  title: "居家徒手全身版力量训练！零力量基础？有力量基础？完整版",
+  up: "YangtangmiN",
+  url: "https://www.bilibili.com/video/BV1xB316PEPw/",
+  chapters: [
+    "00:45 自筛具体跟练计划",
+    "01:39 零力量基础",
+    "05:36 零基础 力量进阶方法",
+    "07:04 有力量基础（二分化）",
+    "07:12 第一天 上肢训练",
+    "10:38 第二天 下肢训练"
+  ]
+};
+
+var WARM = [
+  { name:"徒手绕肩", mode:"sec", value:30, cue:"双手搭肩，向前绕 10 圈再向后 10 圈，幅度放大、速度放慢，把肩关节彻底活动开。" },
+  { name:"单手绕肩", mode:"sec", value:30, cue:"左右手各 15 秒，手臂伸直画大圆，出现卡顿的那一侧多绕两圈。" },
+  { name:"胸椎激活", mode:"sec", value:30, cue:"坐姿或四点撑，双手抱头，上半身向左、向右缓慢转，屁股不要跟着晃。" },
+  { name:"拉伸背阔", mode:"sec", value:30, cue:"单手扶住固定物，臀部向后坐，把腋下到腰侧那条线拉开，换边继续。" },
+  { name:"左右转胯", mode:"sec", value:30, cue:"双手叉腰，双腿与肩同宽，用髋带动上身左右转，把久坐僵住的髋打开。" }
+];
+
+var DEFAULTS = {
+  a: {
+    id:"a", name:"零基础全身跟练", tag:"视频第一部分",
+    note:"视频里明确列出的零基础段动作：热身 5 个 + 正式 5 个，力量非常弱也能跟练。组数与秒数是给你的起步默认值，可按自己情况改。",
+    sections:[
+      { title:"热身", rounds:1, rest:10, steps: WARM.map(function(s){ return Object.assign({},s); }) },
+      { title:"正式训练", rounds:3, rest:45, steps:[
+        { name:"平板支撑", mode:"sec", value:25, cue:"肘在肩正下方，收紧腹部和臀部，身体一条直线；不塌腰、不翘臀、不憋气。撑不住就跪姿。" },
+        { name:"上斜俯卧撑", mode:"rep", value:10, cue:"手撑床沿或桌边，身体绷直，屈肘下沉让胸口靠近手的位置再推起，肘部斜向后不要外张。" },
+        { name:"W伸展", mode:"rep", value:12, cue:"站立或俯身，双臂向后夹成 W，感受肩胛骨往中间收，别耸肩，顶峰停 1 秒。" },
+        { name:"自重深蹲", mode:"rep", value:12, cue:"想象身后有椅子，臀部先往后坐，膝盖对准脚尖，蹲到大腿舒适高度再脚跟发力站起。" },
+        { name:"死虫式", mode:"rep", value:10, cue:"仰卧，双手双脚抬起成两个直角，缓慢伸出对侧手脚，全程让下背贴住地面不离开。" }
+      ]}
+    ]
+  },
+  b: {
+    id:"b", name:"零基础进阶（加难度）", tag:"视频 05:36 进阶方法",
+    note:"按视频的进阶思路：跟练后力量有提升，动作和强度跟着增加。下面是把第一段动作升级后的版本，同样可自由替换。",
+    sections:[
+      { title:"热身", rounds:1, rest:10, steps: WARM.map(function(s){ return Object.assign({},s); }) },
+      { title:"正式训练", rounds:3, rest:40, steps:[
+        { name:"平板支撑（加长）", mode:"sec", value:45, cue:"目标是从 25 秒一路加到 60 秒，宁可时间加长也别塌腰。" },
+        { name:"跪姿俯卧撑", mode:"rep", value:10, cue:"双膝跪地，手在肩正下方，屈肘下沉到胸口接近地面再推起；能轻松做 12 个以上就换标准俯卧撑。" },
+        { name:"俯卧 W+Y", mode:"rep", value:12, cue:"趴在垫子上，手臂抬离地面先后夹成 W、再向前伸成 Y，用背部发力，腰不疼才算做对。" },
+        { name:"停顿深蹲", mode:"rep", value:15, cue:"下蹲到底停 2 秒再起，全程脚跟踩实，膝盖不内扣。" },
+        { name:"单腿臀桥", mode:"rep", value:10, cue:"一侧脚踩地，另一腿伸直抬起，用臀部把髋顶到最高，夹紧 1 秒再落下，换边。" },
+        { name:"死虫式（慢速对侧）", mode:"rep", value:12, cue:"下放数 3 秒、还原数 2 秒，腰始终贴地，感觉腹部被拉住才算到位。" }
+      ]}
+    ]
+  },
+  c1: {
+    id:"c1", name:"上肢日", tag:"视频 07:12 第一天上肢",
+    note:"这一段视频的逐条动作以画面为准，这里给出居家徒手的同肌群替代清单（推 + 拉 + 核心）。你跟着视频看到什么动作，就在计划页把它改成一样的。",
+    sections:[
+      { title:"热身", rounds:1, rest:10, steps: WARM.map(function(s){ return Object.assign({},s); }) },
+      { title:"主训练", rounds:3, rest:60, steps:[
+        { name:"标准俯卧撑", mode:"rep", value:10, cue:"身体一条直线，胸口降到接近地面再推起，肘与躯干呈约 45 度，做不动就退回跪姿。" },
+        { name:"W伸展", mode:"rep", value:15, cue:"练背和肩后束，改善含胸。夹背时想象把肩胛骨塞进裤兜。" },
+        { name:"椅子反向臂屈伸", mode:"rep", value:10, cue:"手撑稳固椅沿，身体下沉到手肘 90 度再推起，练手臂后侧；椅子务必靠墙不打滑。" },
+        { name:"俯身 YTW", mode:"rep", value:12, cue:"俯身背平，手臂依次做 Y、T、W 三种角度，小幅度、慢速度，斜方不酸说明没耸肩。" },
+        { name:"上斜俯卧撑（收尾）", mode:"rep", value:12, cue:"力竭后换高一点的位置继续做，把胸肌最后一组榨干净。" },
+        { name:"平板支撑", mode:"sec", value:45, cue:"上肢日的核心收尾，撑稳比撑久重要。" }
+      ]}
+    ]
+  },
+  c2: {
+    id:"c2", name:"下肢日", tag:"视频 10:38 第二天下肢",
+    note:"同上一段：逐条动作以视频画面为准，这里是居家徒手的臀腿替代清单，可在计划页改成你实际跟练的动作。",
+    sections:[
+      { title:"热身", rounds:1, rest:10, steps: WARM.map(function(s){ return Object.assign({},s); }) },
+      { title:"主训练", rounds:3, rest:60, steps:[
+        { name:"自重深蹲", mode:"rep", value:15, cue:"髋先动，膝盖与脚尖方向一致，站起时收紧臀腿。" },
+        { name:"弓步蹲", mode:"rep", value:10, cue:"前后腿交替，上身垂直下沉到后膝接近地面，稳住核心别晃，每侧各做。" },
+        { name:"保加利亚分腿蹲", mode:"rep", value:8, cue:"后脚搭椅面，重心全在前脚，前脚脚跟发力站起，比深蹲更吃臀。" },
+        { name:"臀桥", mode:"rep", value:20, cue:"脚跟靠近臀部，用臀把髋顶起，到最高点夹臀 1 秒，别用腰硬顶。" },
+        { name:"站姿提踵", mode:"rep", value:20, cue:"缓慢抬起脚跟停 2 秒再落下，练小腿和踝的稳定。" },
+        { name:"死虫式", mode:"rep", value:12, cue:"下肢日收尾，练深层核心，保护腰椎。" },
+        { name:"靠墙静蹲", mode:"sec", value:40, cue:"背贴墙，大腿蹲到舒适角度，膝盖对齐脚尖不内扣。" }
+      ]}
+    ]
+  }
+};
+
+var STAGES = {
+  a: { label:"零力量基础", ids:["a"], week:["全身","休息","全身","休息","全身","休息","散步拉伸"] },
+  b: { label:"零基础进阶", ids:["b"], week:["全身进阶","休息","全身进阶","休息","全身进阶","休息","散步拉伸"] },
+  c: { label:"有力量基础（二分化）", ids:["c1","c2"], week:["上肢","下肢","休息","上肢","下肢","休息","散步拉伸"] }
+};
+
+var QUIZ = [
+  { q:"上斜俯卧撑（手撑床沿/桌边）你能连续做几个？", opts:["基本做不了，0-2 个","3-7 个","8-15 个","16 个以上"] },
+  { q:"平板支撑你能撑多久？", opts:["不到 20 秒","20-40 秒","41-60 秒","1 分钟以上"] },
+  { q:"最近三个月的力量训练频率？", opts:["几乎没练过","一个月 1-3 次","一周 1-2 次","一周 3 次以上"] }
+];
+
+/* SECTION: store */
+var KEY = "qwen徒手力量训练.v1";
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function seed(){ return { stage:null, plans:clone(DEFAULTS), log:[], best:{ plank:0, push:0 }, quiz:[null,null,null], voice:true, installHint:true }; }
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(!raw) return seed();
+    var d = JSON.parse(raw);
+    if(!d || !d.plans || !Array.isArray(d.log)) return seed();
+    Object.keys(DEFAULTS).forEach(function(k){ if(!d.plans[k]) d.plans[k] = clone(DEFAULTS[k]); });
+    if(!d.best) d.best = { plank:0, push:0 };
+    if(!Array.isArray(d.quiz)) d.quiz = [null,null,null];
+    if(d.voice === undefined) d.voice = true;
+    if(d.installHint === undefined) d.installHint = true;
+    return d;
+  }catch(e){ return seed(); }
+}
+var db = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast("浏览器不允许本地保存，记录只在本次有效"); } }
+
+/* SECTION: utils */
+function el(tag, cls, text){
+  var n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(text !== undefined && text !== null) n.textContent = String(text);
+  return n;
+}
+function todayKey(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function pad(n){ return n<10 ? "0"+n : ""+n; }
+function dayIdx(){ return (new Date().getDay()+6)%7; }
+function minsOf(sec){ return Math.round(sec/60*10)/10; }
+function fmtDur(sec){ var m=Math.floor(sec/60), s=sec%60; return m>0 ? (m+" 分 "+(s?s+" 秒":"")) : (s+" 秒"); }
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toast._h); toast._h = setTimeout(function(){ t.classList.add("hidden"); }, 1900);
+}
+/* SECTION: voice */
+function speak(text, rate){
+  if(!db.voice || !text) return;
+  try{
+    if(!window.speechSynthesis){ beep(true); return; }
+    var u = new SpeechSynthesisUtterance(String(text));
+    u.lang = "zh-CN";
+    u.rate = rate || 1.05;
+    u.pitch = 1;
+    u.volume = 1;
+    window.speechSynthesis.speak(u);
+  }catch(e){ try{ beep(true); }catch(e2){} }
+}
+function stopSpeak(){
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+}
+function warmVoice(){
+  try{
+    if(!window.speechSynthesis) return;
+    var u = new SpeechSynthesisUtterance("");
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+var AC = null;
+function beep(hi){
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = "sine"; o.frequency.value = hi ? 880 : 520;
+    g.gain.value = 0.06; o.connect(g); g.connect(AC.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(0.0005, AC.currentTime+0.22); o.stop(AC.currentTime+0.25);
+  }catch(e){}
+}
+
+function expand(prog){
+  var items = [];
+  prog.sections.forEach(function(sec){
+    for(var r=0; r<sec.rounds; r++){
+      sec.steps.forEach(function(st, i){
+        var secs = st.mode === "sec" ? st.value : Math.max(20, Math.round(st.value*4));
+        items.push({ kind:"work", name:st.name, cue:st.cue, secs:secs, mode:st.mode, reps:st.value,
+                     secTitle:sec.title, round:r+1, rounds:sec.rounds });
+        var isLast = (i === sec.steps.length-1) && (r === sec.rounds-1);
+        if(!isLast && sec.rest > 0){
+          items.push({ kind:"rest", name:"休息", cue:"呼吸放开，甩甩手臂，准备下一组。", secs:sec.rest, mode:"sec", reps:0 });
+        }
+      });
+    }
+  });
+  return items;
+}
+function estimate(prog){
+  var it = expand(prog), work = 0, total = 0;
+  it.forEach(function(x){ total += x.secs; if(x.kind==="work") work += x.secs; });
+  return { work:work, total:total, count:it.length };
+}
+
+/* SECTION: stats */
+function streakDays(){
+  var set = {}; db.log.forEach(function(r){ set[r.date] = 1; });
+  var n = 0, d = new Date();
+  if(!set[todayKey()]) d.setDate(d.getDate()-1);
+  for(var i=0;i<400;i++){
+    var k = d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+    if(set[k]){ n++; d.setDate(d.getDate()-1); } else break;
+  }
+  return n;
+}
+function thisWeek(){
+  var idx = dayIdx(), mon = new Date(); mon.setDate(mon.getDate()-idx); mon.setHours(0,0,0,0);
+  var c = 0, tot = 0;
+  db.log.forEach(function(r){
+    var p = r.date.split("-"), d = new Date(+p[0], +p[1]-1, +p[2]);
+    if(d >= mon){ c++; tot += r.workSec || 0; }
+  });
+  return { n:c, min:Math.round(minsOf(tot)) };
+}
+function totalInfo(){
+  var t = 0; db.log.forEach(function(r){ t += r.workSec || 0; });
+  return { n:db.log.length, min:Math.round(minsOf(t)) };
+}
+function lastDayOf(ids){
+  for(var i=db.log.length-1;i>=0;i--){ if(ids.indexOf(db.log[i].pid)>=0) return db.log[i].pid; }
+  return null;
+}
+function todayProgramId(){
+  var st = STAGES[db.stage] || STAGES.a;
+  if(st.ids.length === 1) return st.ids[0];
+  var last = lastDayOf(st.ids);
+  for(var i=0;i<st.ids.length;i++){ if(st.ids[i] !== last) return st.ids[i]; }
+  return st.ids[0];
+}
+function nextHint(){
+  if(db.stage === "a" && db.best.plank >= 45 && db.best.push >= 10)
+    return "平板撑到 " + db.best.plank + " 秒、俯卧撑能做 " + db.best.push + " 个了 — 按视频 05:36 的进阶方法，把动作换成更难、强度再加一档，可以切到「零基础进阶」。";
+  if(db.stage === "b" && db.best.plank >= 60 && db.best.push >= 12)
+    return "基础已经打住了 — 视频第二部分（07:04）的上下肢二分化可以开始了，去计划页看看上肢日和下肢日。";
+  return "";
+}
+
+/* SECTION: render today */
+function renderToday(){
+  var v = document.getElementById("view-today");
+  while(v.firstChild) v.removeChild(v.firstChild);
+
+  var st = db.stage ? STAGES[db.stage] : null;
+
+  /* 阶段卡 */
+  var c1 = el("div","card");
+  var head = el("div","row spread");
+  var lf = el("div","grow");
+  lf.appendChild(el("div","lbl","当前阶段"));
+  var nm = el("div","row"); nm.style.marginTop="4px";
+  nm.appendChild(el("b", null, st ? st.label : "还没自筛"));
+  if(st) nm.appendChild(el("span","badge", st.ids.length>1 ? "二分化" : "全身"));
+  lf.appendChild(nm);
+  head.appendChild(lf);
+  var rb = el("button","btn sm", db.stage ? "重新自筛" : "30 秒自筛阶段");
+  rb.addEventListener("click", openQuiz);
+  head.appendChild(rb);
+  c1.appendChild(head);
+
+  if(!st){
+    c1.appendChild(el("p","muted","视频开头就是让你自己筛：力量很弱跟第一部分，有一点基础跟第二部分。先答 3 题，我给你定今天要练哪一套。"));
+    var chips = el("div","row"); chips.style.marginTop="12px";
+    [["a","零基础"],["b","零基础进阶"],["c","有基础·二分化"]].forEach(function(o){
+      var b = el("button","btn sm", o[1]);
+      b.addEventListener("click", function(){ db.stage=o[0]; save(); renderAll(); toast("已切到"+ (STAGES[o[0]].label)); });
+      chips.appendChild(b);
+    });
+    c1.appendChild(chips);
+    c1.appendChild(el("p","tiny","上面三个按钮也可以直接手动选，跳过答题。"));
+  } else {
+    var sw = el("div","row"); sw.style.marginTop="12px";
+    sw.appendChild(el("span","lbl","手动切换："));
+    [["a","零基础"],["b","进阶"],["c","二分化"]].forEach(function(o){
+      var b = el("button","chip" + (db.stage===o[0] ? " on":""), o[1]);
+      b.addEventListener("click", function(){ db.stage=o[0]; save(); renderAll(); });
+      sw.appendChild(b);
+    });
+    c1.appendChild(sw);
+  }
+  v.appendChild(c1);
+
+  /* KPI */
+  var kp = el("div","kpis"); kp.style.marginTop="10px";
+  var wk = thisWeek(), tt = totalInfo();
+  [[streakDays(),"连续天数"],[wk.n,"本周训练"],[tt.min,"累计分钟"]].forEach(function(o){
+    var k = el("div","kpi"); k.appendChild(el("b",null,o[0])); k.appendChild(el("span",null,o[1]));
+    kp.appendChild(k);
+  });
+  v.appendChild(kp);
+
+  if(st){
+    /* 今日该练 */
+    var pid = todayProgramId(), prog = db.plans[pid], est = estimate(prog);
+    var c2 = el("div","card"); c2.style.marginTop="10px";
+    var h = el("div","sec-h"); h.style.margin="0";
+    h.appendChild(el("h2",null,"今天跟练"));
+    var doneToday = db.log.some(function(r){ return r.date === todayKey(); });
+    var bchip = el("span","chip" + (doneToday ? " on" : ""), doneToday ? "今天已打卡" : "还没练");
+    h.appendChild(bchip);
+    c2.appendChild(h);
+    var ttl = el("div","row spread"); ttl.style.marginTop="10px";
+    var lft = el("div","grow");
+    lft.appendChild(el("h3",null,prog.name));
+    lft.appendChild(el("p","tiny","预计 " + Math.round(est.total/60) + " 分钟 · " + est.count + " 步 · 有效发力 " + Math.round(est.work/60) + " 分钟"));
+    ttl.appendChild(lft);
+    if(prog.id === "c1" || prog.id === "c2"){
+      var oth = prog.id === "c1" ? "c2" : "c1";
+      var sb = el("button","btn sm","换成" + db.plans[oth].name);
+      sb.addEventListener("click", function(){ manualSwap(oth); });
+      ttl.appendChild(sb);
+    }
+    c2.appendChild(ttl);
+    var go = el("button","btn pri"); go.style.marginTop="14px"; go.style.width="100%";
+    go.textContent = "开始跟练 · " + Math.round(est.total/60) + " 分钟";
+    go.addEventListener("click", function(){ startSession(pid); });
+    c2.appendChild(go);
+    var look = el("button","btn sm ghost"); look.style.marginTop="8px"; look.style.width="100%";
+    look.textContent = "先看动作清单";
+    look.addEventListener("click", function(){ switchTab("plans"); scrollProg(pid); });
+    c2.appendChild(look);
+    v.appendChild(c2);
+
+    /* 一周节奏 */
+    var c3 = el("div","card");
+    c3.appendChild(el("h2",null,"这一周怎么排"));
+    c3.appendChild(el("p","tiny","同一肌群至少隔 48 小时，视频也是这个思路：全身隔天练，二分化上肢下肢轮着来。"));
+    var w = el("div","week");
+    var names = ["一","二","三","四","五","六","日"];
+    for(var i=0;i<7;i++){
+      var d = el("div","day" + (st.week[i]==="休息" ? " rest" : "") + (i===dayIdx() ? " today" : ""));
+      d.appendChild(el("i",null,"周"+names[i]));
+      d.appendChild(el("b",null,st.week[i]));
+      w.appendChild(d);
+    }
+    c3.appendChild(w);
+    var hn = nextHint();
+    if(hn) c3.appendChild(el("div","hint",hn));
+    v.appendChild(c3);
+  }
+
+  /* 来源 */
+  var cs = el("div","card"); cs.style.marginTop="10px";
+  cs.appendChild(el("div","lbl","动作来源"));
+  cs.appendChild(el("p","tiny","" + VIDEO.up + "《" + VIDEO.title + "》章节：" + VIDEO.chapters.join(" / ")));
+  cs.appendChild(el("p","tiny","零基础段的热身与正式动作（平板支撑、上斜俯卧撑、W伸展、自重深蹲、死虫式）按视频内容与时间轴整理；每组次数与秒数为起步默认值，可在计划页自行调整。"));
+  v.appendChild(cs);
+}
+function manualSwap(pid){
+  var map = { c1:"c", c2:"c" };
+  var box = document.getElementById("view-today");
+  db.stage = map[pid] || db.stage;
+  pendingPid = pid;
+  save(); renderAll();
+  toast("已切到" + db.plans[pid].name);
+}
+var pendingPid = null;
+
+/* SECTION: render plans */
+function renderPlans(){
+  var v = document.getElementById("view-plans");
+  while(v.firstChild) v.removeChild(v.firstChild);
+  var hd = el("div","sec-h"); hd.appendChild(el("h2",null,"训练计划"));
+  var hint = el("span","tiny","点数字直接改，改完自动保存");
+  hd.appendChild(hint);
+  v.appendChild(hd);
+
+  ["a","b","c1","c2"].forEach(function(id){ v.appendChild(progCard(id)); });
+
+  var c = el("div","card");
+  c.appendChild(el("div","lbl","关于这份计划的说明"));
+  c.appendChild(el("p","tiny","视频把内容分成两块：力量非常弱也能跟练的第一部分，以及有基础也能跟练的第二部分（上肢日 / 下肢日二分化）。第一部分的动作清单和时间轴节点已经核对；二分化两段的具体动作顺序建议对照视频画面，本程序给了同肌群的徒手替代清单，你可以逐条改成视频里实际做的动作。"));
+  c.appendChild(el("p","tiny","动作要点为通用标准发力提示，不是视频原话。有肩、腰、膝伤或慢病，先咨询医生再练。"));
+  var lk = el("a","btn sm ghost"); lk.href = VIDEO.url; lk.target = "_blank"; lk.rel = "noopener";
+  lk.textContent = "打开原视频对照"; lk.style.marginTop = "10px"; lk.style.display="inline-flex";
+  c.appendChild(lk);
+  v.appendChild(c);
+}
+function scrollProg(pid){
+  var n = document.getElementById("prog-" + pid);
+  if(n) n.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function progCard(id){
+  var p = db.plans[id];
+  var est = estimate(p);
+  var c = el("div","card"); c.id = "prog-" + id;
+  var h = el("div","row spread");
+  var l = el("div","grow");
+  l.appendChild(el("h3",null,p.name));
+  l.appendChild(el("p","tiny","约 " + Math.round(est.total/60) + " 分钟 · " + est.count + " 步"));
+  h.appendChild(l);
+  var rt = el("button","btn sm ghost","恢复默认");
+  rt.addEventListener("click", function(){
+    db.plans[id] = clone(DEFAULTS[id]); save(); renderAll(); toast("已恢复默认");
+  });
+  h.appendChild(rt);
+  c.appendChild(h);
+  c.appendChild(el("p","tiny",p.note));
+  c.appendChild(el("span","chip",p.tag));
+
+  p.sections.forEach(function(sec, si){
+    var blk = el("div","secblock");
+    var hd = el("div","hd");
+    hd.appendChild(el("h4",null,sec.title));
+    var rl = el("span","lbl","轮数");
+    var rn = document.createElement("input"); rn.type="number"; rn.min="1"; rn.max="8"; rn.value=sec.rounds;
+    rn.addEventListener("input", function(){ sec.rounds = clampInt(rn.value,1,8); save(); renderPlans(); });
+    var xl = el("span","lbl","组间歇(秒)");
+    var xn = document.createElement("input"); xn.type="number"; xn.min="0"; xn.max="300"; xn.value=sec.rest;
+    xn.addEventListener("input", function(){ sec.rest = clampInt(xn.value,0,300); save(); renderPlans(); });
+    hd.appendChild(rl); hd.appendChild(rn); hd.appendChild(xl); hd.appendChild(xn);
+    blk.appendChild(hd);
+
+    var list = el("div","list");
+    sec.steps.forEach(function(st, i){ list.appendChild(stepRow(st, sec, i)); });
+    blk.appendChild(list);
+
+    var add = el("button","btn sm"); add.style.marginTop="8px"; add.textContent = "+ 加一个动作";
+    add.addEventListener("click", function(){
+      sec.steps.push({ name:"新动作", mode:"rep", value:10, cue:"写一下这个动作怎么做、注意什么。" });
+      save(); renderPlans();
+    });
+    blk.appendChild(add);
+    c.appendChild(blk);
+  });
+  return c;
+}
+function clampInt(v,min,max){ var n = parseInt(v,10); if(isNaN(n)) n = min; return Math.max(min, Math.min(max,n)); }
+function stepRow(st, sec, i){
+  var box = el("div","pstep");
+  var l1 = el("div","line1");
+  var nm = document.createElement("input"); nm.value = st.name; nm.style.fontWeight="600";
+  nm.addEventListener("input", function(){ st.name = nm.value; save(); });
+  l1.appendChild(nm);
+  var del = el("button","xbtn","×"); del.title = "删除这个动作";
+  del.addEventListener("click", function(){ sec.steps.splice(i,1); save(); renderPlans(); });
+  l1.appendChild(del);
+  box.appendChild(l1);
+
+  var l2 = el("div","line2");
+  var tog = el("button","chip" + (st.mode==="sec" ? " on" : ""), st.mode==="sec" ? "计时" : "次数");
+  tog.addEventListener("click", function(){
+    st.mode = st.mode === "sec" ? "rep" : "sec";
+    st.value = st.mode === "sec" ? 30 : 12;
+    save(); renderPlans();
+  });
+  l2.appendChild(tog);
+  var vn = document.createElement("input"); vn.type="number"; vn.value = st.value;
+  vn.addEventListener("input", function(){
+    st.value = clampInt(vn.value, st.mode==="sec" ? 5 : 1, st.mode==="sec" ? 600 : 200); save(); renderPlans();
+  });
+  l2.appendChild(vn);
+  l2.appendChild(el("span","lbl", st.mode==="sec" ? "秒" : "次"));
+  var cu = document.createElement("textarea"); cu.rows = 2; cu.value = st.cue || "";
+  cu.placeholder = "动作要点"; cu.addEventListener("input", function(){ st.cue = cu.value; save(); });
+  cu.style.flex = "1 1 220px";
+  l2.appendChild(cu);
+  box.appendChild(l2);
+  return box;
+}
+
+/* SECTION: render log */
+function renderLog(){
+  var v = document.getElementById("view-log");
+  while(v.firstChild) v.removeChild(v.firstChild);
+  var hd = el("div","sec-h"); hd.appendChild(el("h2",null,"打卡与成绩"));
+  hd.appendChild(offlineBadge());
+  v.appendChild(hd);
+
+  var tt = totalInfo(), wk = thisWeek();
+  var kp = el("div","kpis");
+  [[streakDays(),"连续天"],[tt.n,"累计次"],[wk.min,"本周分钟"]].forEach(function(o){
+    var k = el("div","kpi"); k.appendChild(el("b",null,o[0])); k.appendChild(el("span",null,o[1])); kp.appendChild(k);
+  });
+  v.appendChild(kp);
+
+  var c = el("div","card"); c.style.marginTop="12px";
+  c.appendChild(el("div","lbl","最好成绩"));
+  var row = el("div","row"); row.style.marginTop="10px";
+  var pl = document.createElement("input"); pl.type="number"; pl.min="0"; pl.max="600"; pl.value = db.best.plank || "";
+  pl.placeholder = "平板支撑秒数";
+  pl.addEventListener("input", function(){ db.best.plank = clampInt(pl.value,0,600); save(); renderToday(); });
+  var pu = document.createElement("input"); pu.type="number"; pu.min="0"; pu.max="200"; pu.value = db.best.push || "";
+  pu.placeholder = "俯卧撑个数";
+  pu.addEventListener("input", function(){ db.best.push = clampInt(pu.value,0,200); save(); renderToday(); });
+  row.appendChild(pl); row.appendChild(pu);
+  c.appendChild(row);
+  c.appendChild(el("p","tiny","按视频 05:36 的进阶逻辑：平板撑到 45 秒以上、俯卧撑能做 10 个以上，就该把动作换难一档了。"));
+  var hn = nextHint();
+  if(hn) c.appendChild(el("div","hint",hn));
+  v.appendChild(c);
+
+  var cl = el("div","card"); cl.style.marginTop="12px";
+  var h2 = el("div","row spread");
+  h2.appendChild(el("div","lbl","训练记录（共 " + db.log.length + " 次）"));
+  var clr = el("button","btn sm danger","清空");
+  clr.addEventListener("click", function(){
+    if(!db.log.length){ toast("还没有记录"); return; }
+    if(!confirmClear) { confirmClear = true; clr.textContent = "再点一次确认"; toast("再点一次确认清空全部记录"); return; }
+    db.log = []; save(); confirmClear = false; renderAll(); toast("已清空");
+  });
+  h2.appendChild(clr);
+  cl.appendChild(h2);
+  var list = el("div","list");
+  if(!db.log.length){
+    var it = el("div","item");
+    it.appendChild(el("span","muted","还没有打卡。今天练完一次，这里就会出现记录。"));
+    list.appendChild(it);
+  } else {
+    for(var i=db.log.length-1;i>=0;i--){
+      var r = db.log[i];
+      var it = el("div","item");
+      var d = el("span","dot"); if(r.date === todayKey()) d.className = "dot"; else d.className = "dot g";
+      it.appendChild(d);
+      var g = el("div","grow");
+      g.appendChild(el("div","nm", r.name));
+      g.appendChild(el("div","tiny", r.date + " · 有效发力 " + Math.round((r.workSec||0)/60) + " 分钟 · " + (r.sets||0) + " 组"));
+      it.appendChild(g);
+      var del = el("button","xbtn","×"); del.title="删除这条";
+      del.addEventListener("click", function(){ db.log.splice(i,1); save(); renderAll(); });
+      it.appendChild(del);
+      list.appendChild(it);
+    }
+  }
+  cl.appendChild(list);
+  v.appendChild(cl);
+}
+var confirmClear = false;
+
+/* SECTION: session engine */
+var S = null, timer = null;
+function startSession(pid){
+  var prog = db.plans[pid], items = expand(prog);
+  if(!items.length){ toast("这套计划还没有动作"); return; }
+  S = { pid:pid, pname:prog.name, items:items, idx:0, running:true,
+        due:Date.now() + items[0].secs*1000, workSec:0, sets:0, wall0:Date.now() };
+  countWork();
+  S.voicedIdx = -1; S.spokeSec = -1;
+  warmVoice();
+  document.getElementById("session").classList.remove("hidden");
+  drawSession();
+  timer = setInterval(tick, 200);
+}
+function countWork(){
+  var it = S.items[S.idx];
+  if(it && it.kind === "work"){ S.workSec += 0; }
+}
+function tick(){
+  if(!S || !S.running) return;
+  var it = S.items[S.idx];
+  var left = (S.due - Date.now())/1000;
+  if(left <= 0){
+    if(it.kind === "work") S.sets++;
+    beep(S.items[S.idx+1] && S.items[S.idx+1].kind === "work");
+    S.idx++;
+    if(S.idx >= S.items.length){ finishSession(); return; }
+    var nx = S.items[S.idx];
+    S.due = Date.now() + nx.secs*1000;
+    drawSession();
+  } else {
+    drawSession(left);
+  }
+}
+var VOICE_NUM = {3:"三", 2:"二", 1:"一"};
+function announceStep(it){
+  if(!it) return;
+  if(it.kind === "work"){
+    speak("接下来，" + it.name + "，" +
+      (it.mode === "sec" ? (it.value + " 秒") : ("目标 " + it.value + " 个，约 " + it.secs + " 秒")));
+  } else {
+    var nx = S.items[S.idx + 1];
+    speak("休息 " + it.secs + " 秒" + (nx ? "，下一组 " + nx.name : "，准备收尾"));
+  }
+}
+function drawSession(left){
+  var it = S.items[S.idx]; if(!it) return;
+  if(S.voicedIdx !== S.idx){
+    S.voicedIdx = S.idx; S.spokeSec = -1;
+    stopSpeak();
+    announceStep(it);
+  }
+  document.getElementById("s-prog").textContent = S.pname;
+  document.getElementById("s-bar").style.width = ((S.idx)/S.items.length*100) + "%";
+  var ph = document.getElementById("s-phase");
+  ph.textContent = it.kind === "work" ? "动作中" : "休 息";
+  ph.className = "phase" + (it.kind === "rest" ? " rest" : "");
+  document.getElementById("s-name").textContent = it.kind === "work" ? it.name : "休息一下";
+  var tg = "";
+  if(it.kind === "work"){
+    tg = it.mode === "sec" ? ("撑 / 做满 " + it.value + " 秒") : ("目标 " + it.value + " 次（时间到就停，动作做标准）");
+    tg += "　·　" + it.secTitle + " 第 " + it.round + "/" + it.rounds + " 轮";
+  } else { tg = "下一组：" + (S.items[S.idx+1] ? S.items[S.idx+1].name : "结束"); }
+  document.getElementById("s-target").textContent = tg;
+  document.getElementById("s-cue").textContent = it.cue || "";
+  var remain = left === undefined ? it.secs : left;
+  document.getElementById("s-count").textContent = remain < 1 ? "GO" : Math.ceil(remain);
+  document.getElementById("s-cap").textContent = "第 " + (S.idx+1) + " / " + S.items.length + " 步";
+  var p = it.secs > 0 ? (1 - Math.max(0,left===undefined?it.secs:left)/it.secs) : 1;
+  document.getElementById("s-ring").style.setProperty("--p", Math.round(p*100));
+  document.getElementById("s-toggle").textContent = S.running ? "暂停" : "继续";
+  var vb = document.getElementById("s-voice");
+  if(vb) vb.textContent = db.voice ? "语音 开" : "语音 关";
+  if(left !== undefined && S.running){
+    var w = Math.ceil(left);
+    if(VOICE_NUM[w] && S.spokeSec !== w){
+      S.spokeSec = w;
+      stopSpeak();
+      speak(VOICE_NUM[w], 1.5);
+    }
+  }
+}
+function endTimer(){ if(timer){ clearInterval(timer); timer = null; } }
+function finishSession(){
+  endTimer();
+  var last = S.items[S.items.length-1];
+  if(last && last.kind === "work") S.sets++;
+  stopSpeak();
+  speak("训练完成，所有动作结束，记得补水休息");
+  document.getElementById("session").classList.add("hidden");
+  var mins = Math.round(minsOf(S.workSec));
+  var st = (new Date() - S.wall0)/1000;
+  document.getElementById("f-sum").textContent =
+    S.pname + " · 完成 " + S.sets + " 组，有效发力约 " + fmtDur(Math.round(S.workSec)) + "，全程约 " + fmtDur(Math.round(st));
+  document.getElementById("f-title").textContent = S.sets > 0 ? "干得漂亮" : "差点意思";
+  document.getElementById("f-plank").value = ""; document.getElementById("f-push").value = "";
+  document.getElementById("finish").classList.remove("hidden");
+}
+function doCheckin(){
+  var pl = parseInt(document.getElementById("f-plank").value,10);
+  var pu = parseInt(document.getElementById("f-push").value,10);
+  if(!isNaN(pl) && pl > (db.best.plank||0)) db.best.plank = pl;
+  if(!isNaN(pu) && pu > (db.best.push||0)) db.best.push = pu;
+  db.log.push({ date:todayKey(), pid:S.pid, name:S.pname, workSec:Math.round(S.workSec),
+                sets:S.sets, total:Math.round((new Date()-S.wall0)/1000) });
+  save();
+  document.getElementById("finish").classList.add("hidden");
+  renderAll();
+  toast("打卡成功，连续 " + streakDays() + " 天");
+  S = null;
+}
+function quitSession(){
+  endTimer();
+  stopSpeak();
+  document.getElementById("session").classList.add("hidden");
+  document.getElementById("finish").classList.add("hidden");
+  S = null;
+}
+
+/* SECTION: quiz */
+function openQuiz(){
+  var body = document.getElementById("q-body");
+  while(body.firstChild) body.removeChild(body.firstChild);
+  QUIZ.forEach(function(q, qi){
+    var box = el("div","q");
+    box.appendChild(el("h4",null,(qi+1)+". "+q.q));
+    var opts = el("div","opts");
+    q.opts.forEach(function(o, oi){
+      var b = el("button","opt" + (db.quiz[qi]===oi ? " on" : ""));
+      b.appendChild(el("em"));
+      b.appendChild(el("span",null,o));
+      b.addEventListener("click", function(){
+        db.quiz[qi] = oi;
+        var sib = opts.children;
+        for(var i=0;i<sib.length;i++) sib[i].className = "opt" + (i===oi ? " on" : "");
+      });
+      opts.appendChild(b);
+    });
+    box.appendChild(opts);
+    body.appendChild(box);
+  });
+  document.getElementById("quiz").classList.remove("hidden");
+}
+function quizResult(){
+  var sum = 0, ok = true;
+  for(var i=0;i<3;i++){ if(db.quiz[i] === null || db.quiz[i] === undefined){ ok=false; break; } sum += db.quiz[i]; }
+  if(!ok){ toast("三题都选完才能出结果"); return; }
+  var stage = sum <= 2 ? "a" : (sum <= 5 ? "b" : "c");
+  db.stage = stage; save();
+  document.getElementById("quiz").classList.add("hidden");
+  renderAll();
+  var names = { a:"零力量基础 → 跟第一部分", b:"零基础进阶 → 加难度练", c:"有力量基础 → 上下肢二分化" };
+  toast("你的阶段：" + names[stage]);
+}
+
+/* SECTION: nav */
+function switchTab(t){
+  ["today","plans","log"].forEach(function(k){
+    document.getElementById("view-"+k).classList.toggle("hidden", k!==t);
+  });
+  var bs = document.getElementById("tabbar").querySelectorAll("button");
+  for(var i=0;i<bs.length;i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-tab")===t);
+  if(t!=="plans") confirmClear = false;
+  window.scrollTo(0,0);
+}
+function renderAll(){
+  renderToday(); renderPlans(); renderLog();
+  if(pendingPid){ scrollProg(pendingPid); pendingPid = null; }
+}
+
+/* SECTION: bindings */
+document.getElementById("tabbar").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-tab]");
+  if(b) switchTab(b.getAttribute("data-tab"));
+});
+document.getElementById("s-toggle").addEventListener("click", function(){
+  if(!S) return;
+  if(S.running){ S.remainMs = Math.max(0, S.due - Date.now()); S.running = false; endTimer(); stopSpeak(); drawSession(); }
+  else { S.running = true; S.due = Date.now() + S.remainMs; timer = setInterval(tick, 200); drawSession(); }
+});
+document.getElementById("s-next").addEventListener("click", function(){
+  if(!S) return;
+  var it = S.items[S.idx];
+  if(it.kind === "work"){ S.sets++; S.workSec += Math.max(0, it.secs - Math.max(0,(S.due-Date.now())/1000)); }
+  S.idx++;
+  if(S.idx >= S.items.length){ finishSession(); return; }
+  S.due = Date.now() + S.items[S.idx].secs*1000; drawSession();
+});
+document.getElementById("s-prev").addEventListener("click", function(){
+  if(!S) return;
+  S.idx = Math.max(0, S.idx-1);
+  S.due = Date.now() + S.items[S.idx].secs*1000; drawSession();
+});
+document.getElementById("s-quit").addEventListener("click", function(){
+  if(!S) { quitSession(); return; }
+  if(S.sets > 0){ finishSession(); } else { quitSession(); }
+});
+document.getElementById("s-voice").addEventListener("click", function(){
+  db.voice = !db.voice; save();
+  if(db.voice){ warmVoice(); speak("语音提醒已打开"); } else { stopSpeak(); }
+  toast(db.voice ? "语音提醒已打开" : "语音提醒已关闭");
+  if(S) drawSession();
+});
+document.getElementById("f-save").addEventListener("click", doCheckin);
+document.getElementById("f-cancel").addEventListener("click", function(){
+  document.getElementById("finish").classList.add("hidden"); S = null; toast("本次未打卡");
+});
+document.getElementById("q-close").addEventListener("click", function(){
+  document.getElementById("quiz").classList.add("hidden");
+});
+document.getElementById("q-done").addEventListener("click", quizResult);
+
+/* SECTION: offline 装到桌面与离线缓存 */
+var IS_SECURE = (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
+var IS_FILE   = (location.protocol === "file:");
+var IS_STANDALONE = !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+                 || window.navigator.standalone === true;
+var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var installEvt = null;
+
+function setupSW(){
+  if(!IS_SECURE || !("serviceWorker" in navigator)) return;
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){ /* 注册失败不影响跟练 */ });
+  });
+}
+
+function addStep(ol, html){
+  var li = document.createElement("li");
+  var parts = html.split("|");
+  parts.forEach(function(p, i){
+    if(i % 2 === 1){ li.appendChild(el("b", null, p)); }
+    else { li.appendChild(document.createTextNode(p)); }
+  });
+  ol.appendChild(li);
+}
+
+function renderInstall(){
+  var card  = document.getElementById("install");
+  var title = document.getElementById("install-title");
+  var note  = document.getElementById("install-note");
+  var steps = document.getElementById("install-steps");
+  var btn   = document.getElementById("install-btn");
+  var copy  = document.getElementById("install-copy");
+  while(steps.firstChild) steps.removeChild(steps.firstChild);
+
+  if(IS_STANDALONE){
+    card.classList.add("hidden");
+    return;
+  }
+  steps.style.display = "";
+  btn.disabled = false; btn.className = "btn sm";
+
+  if(IS_FILE){
+    title.textContent = "本地文件方式无法生成桌面图标";
+    note.textContent = "这个页面是以本地文件方式打开的，浏览器不允许在这种状态下安装应用。把整个 app 文件夹部署到任意 https 空间（GitHub Pages、Cloudflare Pages 等免费静态托管均可），再用手机浏览器打开那个网址，就能安装并离线使用。";
+    copy.classList.remove("hidden");
+    btn.classList.add("hidden");
+    card.classList.remove("hidden");
+    return;
+  }
+
+  btn.classList.remove("hidden");
+  copy.classList.remove("hidden");
+
+  if(installEvt){
+    title.textContent = "装到手机桌面，离线也能练";
+    note.textContent = "点下面的「一键安装」，确认后应用图标就会出现在桌面，之后无需网络即可跟练。";
+    btn.textContent = "一键安装";
+  } else if(IOS){
+    title.textContent = "用 Safari 添加到主屏幕";
+    note.textContent = "iPhone 需要在 Safari 里手动添加（其他浏览器不支持）。添加后断网也能打开。";
+    addStep(steps, "确认正在用 |Safari| 打开本页（微信、夸克等内置浏览器不行）");
+    addStep(steps, "点页面下方或右上方的 |分享| 按钮");
+    addStep(steps, "向下滚动，点 |添加到主屏幕|");
+    addStep(steps, "点 |添加|，桌面就会出现「徒手力量」图标");
+    btn.textContent = "知道了";
+  } else {
+    title.textContent = "添加到主屏幕";
+    note.textContent = "浏览器暂未弹出安装入口，可手动添加：点右上角菜单，选择「添加到主屏幕 / 安装应用」。请确认地址栏是 https 开头。";
+    addStep(steps, "点浏览器右上角 |菜单|");
+    addStep(steps, "选择 |添加到主屏幕|（部分浏览器叫「安装应用」）");
+    addStep(steps, "确认后到桌面打开，断网也能跟练");
+    btn.textContent = "重新检测";
+  }
+  card.classList.remove("hidden");
+}
+
+window.addEventListener("beforeinstallprompt", function(e){
+  e.preventDefault();
+  installEvt = e;
+  renderInstall();
+});
+window.addEventListener("appinstalled", function(){
+  installEvt = null;
+  db.installHint = true; save();
+  toast("已安装到桌面");
+  renderInstall();
+});
+
+document.getElementById("install-btn").addEventListener("click", function(){
+  if(installEvt){
+    installEvt.prompt();
+    installEvt.userChoice.then(function(r){
+      if(r && r.outcome === "dismissed") toast("已取消，之后还能从浏览器菜单安装");
+      installEvt = null;
+      setTimeout(renderInstall, 800);
+    });
+  } else {
+    renderInstall();
+  }
+});
+document.getElementById("install-hide").addEventListener("click", function(){
+  db.installHint = false; save();
+  document.getElementById("install").classList.add("hidden");
+});
+document.getElementById("install-copy").addEventListener("click", function(){
+  var url = location.href.split("#")[0];
+  var done = function(){ toast("网址已复制，到手机浏览器地址栏粘贴打开"); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done, function(){ prompt("请手动复制这个网址：", url); });
+  } else { prompt("请手动复制这个网址：", url); }
+});
+
+function offlineBadge(){
+  var b = el("span", "badge");
+  if(IS_STANDALONE){ b.appendChild(document.createTextNode("桌面版 · 可离线")); }
+  else if(IS_FILE){ b.className = "badge off"; b.appendChild(document.createTextNode("本地打开 · 记录仅存本机")); }
+  else if(IS_SECURE && "serviceWorker" in navigator){ b.appendChild(document.createTextNode("可装桌面 · 离线可用")); }
+  else { b.className = "badge off"; b.appendChild(document.createTextNode("需 https 才能安装")); }
+  return b;
+}
+
+setupSW();
+if(!db.installHint && !IS_STANDALONE) document.getElementById("install").classList.add("hidden");
+else renderInstall();
+
+/* SECTION: boot */
+renderAll();
+(function(){
+  var tab = null;
+  try{ tab = new URLSearchParams(location.search).get("tab"); }catch(e){}
+  if(tab === "today" || tab === "plans" || tab === "log") switchTab(tab);
+})();
+</script>
+</body>
+</html>

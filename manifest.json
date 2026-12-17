@@ -1,0 +1,50 @@
+{
+  "name": "徒手力量训练跟练",
+  "short_name": "徒手力量",
+  "description": "依据 B 站《居家徒手全身版力量训练》制作的离线跟练应用：阶段自筛、跟练计时、语音倒数、打卡记录。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "qwen-bodyweight-training",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "categories": ["health", "fitness"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "开始今日跟练",
+      "short_name": "今日跟练",
+      "description": "直接进入今天的训练计划并开始计时",
+      "url": "./index.html?tab=today"
+    },
+    {
+      "name": "查看打卡记录",
+      "short_name": "打卡记录",
+      "description": "查看连续天数、累计次数与最好成绩",
+      "url": "./index.html?tab=log"
+    }
+  ]
+}
